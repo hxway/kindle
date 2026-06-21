@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=600, initial-scale=1">
+<!-- 没有 JS 时也能每 5 分钟整页刷新一次（同时强制墨水屏重绘） -->
+<meta http-equiv="refresh" content="300">
+<title>Kindle Dash</title>
+<style>
+/* ====== 缩放总开关 ======
+   本页按 600px 宽设计（基础版 Kindle）。
+   屏更宽时只改这一个数字就能整体放大：
+     600  屏 -> 1.0
+     758  屏 -> 1.26   (Paperwhite 1/2)
+     1072 屏 -> 1.78   (PW3/4/5、11代)
+     1264 屏 -> 2.10   (Oasis)
+*/
+html { zoom: 1.0; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #ffffff; color: #000000; }
+body {
+  width: 600px;
+  font-family: "WenQuanYi", "Heiti SC", "Noto Sans CJK SC", sans-serif;
+  -webkit-text-size-adjust: none;
+}
+
+.card {
+  border: 3px solid #000;
+  border-radius: 10px;
+  margin: 10px;
+  padding: 14px 16px;
+}
+
+/* —— 顶部时间卡 —— */
+.row { display: block; overflow: hidden; }   /* 不用 flex gap，兼容老 WebKit */
+.date  { font-size: 26px; font-weight: bold; }
+.week  { font-size: 22px; margin-top: 2px; }
+.clock { font-size: 130px; font-weight: bold; line-height: 1.0; margin: 6px 0; letter-spacing: 2px; }
+.ampm  { font-size: 28px; font-weight: bold; }
+.lunar { font-size: 22px; border-top: 2px dashed #000; padding-top: 8px; margin-top: 6px; }
+
+/* —— 天气卡 —— */
+.w-main { font-size: 64px; font-weight: bold; }
+.w-cond { font-size: 28px; margin-top: 2px; }
+.w-sub  { font-size: 22px; margin-top: 10px; border-top: 2px solid #000; padding-top: 8px; }
+.w-sub span { display: inline-block; width: 130px; }
+
+/* —— 待办卡 —— */
+.head { font-size: 28px; font-weight: bold; margin-bottom: 8px; }
+.head .count { float: right; }
+.todo { font-size: 24px; padding: 7px 0; border-bottom: 1px dashed #000; overflow: hidden; }
+.todo:last-child { border-bottom: none; }
+.todo .t { float: right; font-weight: bold; }
+.done { text-decoration: line-through; }
+
+/* —— 用量卡 —— */
+.u-name { font-size: 24px; font-weight: bold; }
+.u-num  { font-size: 22px; margin: 4px 0; }
+.bar    { border: 2px solid #000; height: 22px; width: 100%; }
+.bar > i { display: block; height: 100%; background: #000; }
+.u-pct  { font-size: 20px; text-align: right; margin-top: 2px; }
+.u-block { margin-bottom: 14px; }
+.u-block:last-child { margin-bottom: 0; }
+
+.quote { font-size: 22px; font-style: italic; text-align: center; margin: 14px 10px; }
+</style>
+</head>
+<body>
+
+<!-- ① 时间 / 日期 / 农历 -->
+<div class="card">
+  <div class="date" id="date">2026年6月10日</div>
+  <div class="week" id="week">星期三</div>
+  <div><span class="clock" id="clock">10:30</span><span class="ampm" id="ampm">AM</span></div>
+  <!-- 农历：路线A阶段先手填或留空，路线B由服务端 zhdate 自动生成 -->
+  <div class="lunar">乙巳年 五月初七</div>
+</div>
+
+<!-- ② 天气（验证阶段先写死，路线B接和风天气API） -->
+<div class="card">
+  <span class="w-main">26℃</span>
+  <div class="w-cond">多云转晴</div>
+  <div class="w-sub">
+    <span>最高 28℃</span><span>最低 18℃</span><br>
+    <span>湿度 60%</span><span>东风 12km/h</span>
+  </div>
+</div>
+
+<!-- ③ 待办（验证阶段先写死） -->
+<div class="card">
+  <div class="head">待办事项 <span class="count">4/6</span></div>
+  <div class="todo done"><span>☑ 回复重要邮件</span><span class="t">09:00</span></div>
+  <div class="todo done"><span>☑ 项目进度同步会</span><span class="t">10:00</span></div>
+  <div class="todo"><span>☐ 撰写产品需求文档</span><span class="t">14:00</span></div>
+  <div class="todo"><span>☐ 健身锻炼</span><span class="t">18:30</span></div>
+  <div class="todo"><span>☐ 阅读《人类简史》</span><span class="t">20:30</span></div>
+  <div class="todo"><span>☐ 复盘今日工作</span><span class="t">21:30</span></div>
+</div>
+
+<!-- ④ AI Token 用量（验证阶段先写死，路线B接 ccusage / Usage API） -->
+<div class="card">
+  <div class="head">AI 使用情况</div>
+
+  <div class="u-block">
+    <div class="u-name">Claude</div>
+    <div class="u-num">已用 345,678 / 1,000,000</div>
+    <div class="bar"><i style="width:34.6%"></i></div>
+    <div class="u-pct">34.6%</div>
+  </div>
+
+  <div class="u-block">
+    <div class="u-name">Codex</div>
+    <div class="u-num">已用 125,430 / 1,000,000</div>
+    <div class="bar"><i style="width:12.5%"></i></div>
+    <div class="u-pct">12.5%</div>
+  </div>
+</div>
+
+<div class="quote">「 每天进步一点点，时间会给你最好的答案。 」</div>
+
+<script>
+/* 用 ES5 写法（var / function / 字符串拼接），兼容 Kindle 体验版浏览器的老 WebKit。
+   时间在本地实时计算，不依赖服务器；每 30 秒走一次。 */
+function pad(n){ return n < 10 ? "0" + n : "" + n; }
+function tick(){
+  var d = new Date();
+  var weeks = ["日","一","二","三","四","五","六"];
+  var h = d.getHours();
+  var ampm = h < 12 ? "AM" : "PM";
+
+  var dateEl  = document.getElementById("date");
+  var weekEl  = document.getElementById("week");
+  var clockEl = document.getElementById("clock");
+  var ampmEl  = document.getElementById("ampm");
+
+  if (dateEl)  dateEl.innerHTML  = d.getFullYear() + "年" + (d.getMonth()+1) + "月" + d.getDate() + "日";
+  if (weekEl)  weekEl.innerHTML  = "星期" + weeks[d.getDay()];
+  if (clockEl) clockEl.innerHTML = pad(h) + ":" + pad(d.getMinutes());
+  if (ampmEl)  ampmEl.innerHTML  = ampm;
+}
+tick();
+setInterval(tick, 30000);
+</script>
+</body>
+</html>
